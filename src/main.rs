@@ -1,10 +1,33 @@
-use acronymy::{FatalError, consts::SOCKETS, db::get_db_pool};
-use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
+use acronymy::{FatalError, consts::SOCKETS, db::get_db_pool, pages::HomePage};
+use actix_web::{
+    App, HttpResponse, HttpServer, Responder, get, http::header::ContentType, web::Data,
+};
+use askama::Template;
+use log::error;
+use sqlx::SqlitePool;
 use std::sync::Arc;
 
 #[get("/")]
-async fn home() -> impl Responder {
-    HttpResponse::Ok().body("TODO")
+async fn home(db: Data<SqlitePool>) -> impl Responder {
+    let page = match HomePage::get(&db).await {
+        Ok(p) => p,
+        Err(e) => {
+            error!("{e}");
+            return HttpResponse::InternalServerError().finish();
+        }
+    };
+
+    let rendered = match page.render() {
+        Ok(r) => r,
+        Err(e) => {
+            error!("{e}");
+            return HttpResponse::InternalServerError().finish();
+        }
+    };
+
+    HttpResponse::Ok()
+        .content_type(ContentType::html())
+        .body(rendered)
 }
 
 #[actix_web::main]
@@ -12,16 +35,12 @@ async fn main() -> Result<(), FatalError> {
     init_logger();
 
     let pool = get_db_pool().await?;
-    let pool = Arc::new(pool);
+    let pool = Data::new(pool);
 
-    HttpServer::new(move || {
-        App::new()
-            .app_data(web::Data::new(Arc::clone(&pool)))
-            .service(home)
-    })
-    .bind(SOCKETS.as_slice())?
-    .run()
-    .await?;
+    HttpServer::new(move || App::new().app_data(Data::clone(&pool)).service(home))
+        .bind(SOCKETS.as_slice())?
+        .run()
+        .await?;
 
     Ok(())
 }

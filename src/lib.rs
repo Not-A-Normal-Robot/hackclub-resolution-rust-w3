@@ -2,6 +2,7 @@ use thiserror::Error;
 
 pub mod consts;
 pub mod db;
+pub mod pages;
 
 #[derive(Debug, Error)]
 pub enum FatalError {
