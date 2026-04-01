@@ -3,7 +3,7 @@ use crate::{
     consts::{SAVE_DB_PATH, WORDLIST},
 };
 use log::info;
-use sqlx::SqlitePool;
+use sqlx::{Row, SqlitePool};
 
 static INIT_QUERIES: [&str; 4] = [
     "CREATE TABLE IF NOT EXISTS dictionary (
@@ -46,9 +46,24 @@ pub async fn get_db_pool() -> Result<SqlitePool, FatalError> {
 }
 
 async fn seed_dictionary(pool: &SqlitePool) -> Result<(), FatalError> {
+    let lines = WORDLIST.lines().count();
+
+    if cfg!(debug_assertions) {
+        let count = sqlx::query("SELECT COUNT(*) FROM dictionary")
+            .fetch_one(pool)
+            .await?
+            .get::<i64, _>(0) as u64;
+
+        if count == lines as u64 {
+            info!("DB seeding skipped since line and column counts match");
+            return Ok(());
+        } else {
+            info!("DB seeding not skipped: db has {count} rows but word list has {lines} words");
+        }
+    }
+
     let mut trans = pool.begin().await?;
 
-    let lines = WORDLIST.lines().count();
     for (index, word) in WORDLIST.lines().enumerate() {
         if index.is_multiple_of(1000) {
             info!("DB seed: {index}/{lines}");

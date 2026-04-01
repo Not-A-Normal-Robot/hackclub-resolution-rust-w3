@@ -1,5 +1,6 @@
 use acronymy::{FatalError, consts::SOCKETS, db::get_db_pool};
-use actix_web::{App, HttpResponse, HttpServer, Responder, get};
+use actix_web::{App, HttpResponse, HttpServer, Responder, get, web};
+use std::sync::Arc;
 
 #[get("/")]
 async fn home() -> impl Responder {
@@ -11,11 +12,16 @@ async fn main() -> Result<(), FatalError> {
     init_logger();
 
     let pool = get_db_pool().await?;
+    let pool = Arc::new(pool);
 
-    HttpServer::new(|| App::new().service(home))
-        .bind(SOCKETS.as_slice())?
-        .run()
-        .await?;
+    HttpServer::new(move || {
+        App::new()
+            .app_data(web::Data::new(Arc::clone(&pool)))
+            .service(home)
+    })
+    .bind(SOCKETS.as_slice())?
+    .run()
+    .await?;
 
     Ok(())
 }
