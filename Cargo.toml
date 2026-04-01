@@ -1,0 +1,15 @@
+[package]
+name = "w3-acronymy"
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+strip = "debuginfo"
+codegen-units = 1
+
+[dependencies]
+actix-web = { version = "4.13.0", default-features = false, features = ["rustls-0_23", "compat", "compress-gzip", "compress-zstd", "compress-brotli", "http2", "macros", "unicode"] }
+askama = "0.15.6"
+sqlx = { version = "0.8.6", features = ["sqlite", "runtime-tokio"] }
