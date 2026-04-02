@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% include "_head_common.html" %}
+    <title>Acronymy: Define '{{ word }}'</title>
+</head>
+
+<body class="center">
+    <header>
+        <h1>{{ word }}</h1>
+        {% match definition %}
+        {% when Some with (def) %}
+        <small>
+            <p>
+                definition:
+            </p>
+        </small>
+        <p>
+            {{ def }}
+        </p>
+        {% when None %}
+        <small>
+            <p>
+                not defined yet
+            </p>
+        </small>
+        {% endmatch %}
+        <p></p>
+    </header>
+    <main>
+        <!-- TODO: Define -->
+        Setting the definition is a TODO
+    </main>
+    {% include "_footer.html" %}
+</body>
+
+</html>

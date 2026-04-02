@@ -1,0 +1,25 @@
+{% let words_per_page = crate::consts::WORDS_PER_PAGE as u64 %}
+{% let pages = (total_count).div_ceil(**words_per_page) %}
+
+{% if pages > 1 %}
+{% include "_list_range.html" %}
+<br>
+<details>
+    <summary>Other ranges</summary>
+
+    <ul>
+        {% for page in 0..pages %}
+        {% let page_offset = page * crate::consts::WORDS_PER_PAGE as u64 %}
+        {% let page_end_offset = (page_offset + crate::consts::WORDS_PER_PAGE as u64).min(*total_count) %}
+        <li>
+            {% if offset == page_offset %}
+            <strong>{{ page_offset }} - {{ page_end_offset }}</strong> -- you are here!
+            {% else %}
+            <a href="?offset={{ page_offset }}">{{ page_offset }} - {{ page_end_offset }}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</details>
+<br>
+{% endif %}

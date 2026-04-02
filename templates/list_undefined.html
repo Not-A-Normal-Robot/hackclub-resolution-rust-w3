@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% include "_head_common.html" %}
+    <title>Acronymy - List of Undefined Words</title>
+</head>
+
+<body>
+    <main class="list undefined">
+        <h1>
+            List of undefined words
+        </h1>
+        {% include "_list_range.html" %}
+        <ul>
+            {% for entry in dictionary %}
+            <li><a href="/word/{{ entry.word }}">{{ entry.word }}</a></li>
+            {% else %} {% include "_list_empty.html" %}
+            {% endfor %}
+        </ul>
+    </main>
+    {% include "_footer.html" %}
+</body>
+
+</html>

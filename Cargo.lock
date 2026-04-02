@@ -11,6 +11,8 @@ dependencies = [
  "dotenvy_macro",
  "env_logger",
  "log",
+ "serde",
+ "serde_derive",
  "sqlx",
  "thiserror",
 ]

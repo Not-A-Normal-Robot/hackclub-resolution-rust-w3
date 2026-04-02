@@ -1,5 +1,8 @@
 use core::net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6};
 
+pub const WORDS_PER_PAGE: i64 = 1000;
+pub static CSS_STYLES: &str = include_str!("../../templates/style.css");
+
 pub static WORDLIST: &str = include_str!("./words_alpha.txt");
 // pub(crate) static ACRONYMY_SAVE_DIR: &str = "acronymy-server";
 pub static SAVE_DB_PATH: &str = {
