@@ -9,6 +9,7 @@
 <body class="center">
     <header>
         <h1>{{ word }}</h1>
+        {% if valid_word %}
         {% match definition %}
         {% when Some with (def) %}
         <small>
@@ -27,11 +28,24 @@
         </small>
         {% endmatch %}
         <p></p>
+        {% else %}
+        <p>this doesn't seem to be a valid word...</p>
+        {% endif %}
     </header>
+    {% if valid_word %}
     <main>
-        <!-- TODO: Define -->
-        Setting the definition is a TODO
+        <form method="POST" action="/form/define">
+            {% decl placeholder %}
+            {% if definition.is_some() %}
+            {% let placeholder = "Redefine this word..." %}
+            {% else %}
+            {% let placeholder = "Define this word..." %}
+            {% endif %}
+
+            <input type="text" name="d" id="d" placeholder="{{ placeholder }}" required="true">
+        </form>
     </main>
+    {% endif %}
     {% include "_footer.html" %}
 </body>
 

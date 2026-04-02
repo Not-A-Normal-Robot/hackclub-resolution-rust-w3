@@ -2,28 +2,16 @@ use acronymy::{
     FatalError,
     consts::{CSS_STYLES, SOCKETS},
     db::get_db_pool,
-    pages::{DefinedListPage, HomePage, ListPage, ListQuery, UndefinedListPage},
+    pages::{DefinedListPage, HomePage, ListPage, ListQuery, UndefinedListPage, WordPage},
 };
 use actix_web::{
     App, HttpResponse, HttpServer, Responder, get,
     http::header::ContentType,
-    web::{Data, Query},
+    post,
+    web::{Data, Path, Query},
 };
 use askama::Template;
 use sqlx::SqlitePool;
-
-macro_rules! template_endpoint {
-    ($($path:literal = $template:ty => $name:ident),* $(,)?) => {
-        $(
-            #[::actix_web::get($path)]
-            async fn $name(
-                db: ::actix_web::web::Data<::sqlx::SqlitePool>,
-            ) -> impl ::actix_web::Responder {
-                template_respond!($template, db)
-            }
-        )*
-    };
-}
 
 /// # Usage
 ///
@@ -60,8 +48,9 @@ macro_rules! unwrap_or_500 {
     };
 }
 
-template_endpoint! {
-    "/" = HomePage => home,
+#[::actix_web::get("/")]
+async fn home(db: ::actix_web::web::Data<::sqlx::SqlitePool>) -> impl ::actix_web::Responder {
+    template_respond!(HomePage, db)
 }
 
 #[get("/style.css")]
@@ -99,6 +88,17 @@ async fn undefined_list(query: Query<ListQuery>, db: Data<SqlitePool>) -> impl R
         .body(rendered)
 }
 
+#[get("/word/{word}")]
+async fn word(path: Path<String>, db: Data<SqlitePool>) -> impl Responder {
+    let page = unwrap_or_500!(WordPage::get(&db, &path).await);
+
+    let rendered = unwrap_or_500!(page.render());
+
+    HttpResponse::Ok()
+        .content_type(ContentType::html())
+        .body(rendered)
+}
+
 #[actix_web::main]
 async fn main() -> Result<(), FatalError> {
     init_logger();
@@ -114,6 +114,7 @@ async fn main() -> Result<(), FatalError> {
             .service(undefined_list)
             .service(defined_list)
             .service(css)
+            .service(word)
     })
     .bind(SOCKETS.as_slice())?
     .run()

@@ -1,6 +1,7 @@
 use askama::Template;
 use serde_derive::Deserialize;
 use sqlx::{Row, SqlitePool, prelude::FromRow};
+use thiserror::Error;
 
 use crate::consts::WORDS_PER_PAGE;
 
@@ -152,6 +153,36 @@ impl UndefinedListPage {
             dictionary,
             offset,
             total_count,
+        })
+    }
+}
+
+#[derive(Template)]
+#[template(path = "word.html")]
+pub struct WordPage {
+    word: String,
+    definition: Option<String>,
+    /// Whether or not this word is in the database.
+    valid_word: bool,
+}
+
+impl WordPage {
+    pub async fn get(db: &SqlitePool, word: &str) -> Result<Self, sqlx::Error> {
+        let definition: Option<Option<String>> =
+            sqlx::query("SELECT definition FROM dictionary WHERE word = $1")
+                .bind(word)
+                .fetch_optional(db)
+                .await?
+                .map(|r| r.get(0));
+
+        let valid_word = definition.is_some();
+
+        let definition = definition.flatten();
+
+        Ok(Self {
+            word: word.into(),
+            definition,
+            valid_word,
         })
     }
 }
