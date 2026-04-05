@@ -16,7 +16,7 @@
             {% for entry in dictionary %}
             <li>
                 <a href="/word/{{ entry.word }}">{{ entry.word }}</a>
-                <span> = {{ entry.definition }} </span>
+                <span> = {{+ entry.definition }} </span>
             </li>
             {% else %} {% include "_list_empty.html" %}
             {% endfor %}

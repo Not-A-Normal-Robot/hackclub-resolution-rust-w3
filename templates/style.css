@@ -32,25 +32,20 @@ body.center {
     background-color: green;
 }
 
-main.list li.defined a {
+main.list .defined a {
     color: green;
 }
 
-main.list li.defined span {
+main.list .defined span {
     color: #010;
 }
 
-main.list li.undefined a {
+main.list .undefined a {
     color: darkred;
 }
 
-main.list li.undefined span {
+main.list .undefined span {
     color: #100;
-}
-
-main.list.undefined li a,
-main.list.defined li a {
-    color: blue;
 }
 
 footer>.row {
@@ -66,24 +61,19 @@ footer>.row {
         color-scheme: dark;
     }
 
-    main.list li.defined a {
+    main.list .defined a {
         color: lime;
     }
 
-    main.list li.defined span {
+    main.list .defined span {
         color: #bfb;
     }
 
-    main.list li.undefined a {
+    main.list .undefined a {
         color: red;
     }
 
-    main.list li.undefined span {
+    main.list .undefined span {
         color: #fdd;
-    }
-
-    main.list.undefined li a,
-    main.list.defined li a {
-        color: cyan;
     }
 }

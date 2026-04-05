@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% include "_head_common.html" %}
+    <title>Acronymy - Search</title>
+</head>
+
+<body>
+    <main class="list">
+        {% if query_valid %}
+        <h1>
+            Search results for <a href="/word/{{ query }}">{{ query }}</a>
+        </h1>
+        {% else %}
+        <h1>
+            Search results for {{+ query }}
+        </h1>
+        {% endif %}
+        {% include "_list_range.html" %}
+        <ul>
+            {% for entry in dictionary %}
+            {% decl class %}
+            {% if entry.definition.is_some() %}
+            {% let class = "defined" %}
+            {% else %}
+            {% let class = "undefined" %}
+            {% endif %}
+
+            <li class="{{ class }}">
+                <a href="/word/{{ entry.word }}">{{ entry.word }}</a>
+                <span>
+                    {% match entry.definition %}
+                    {% when Some with (val) %}
+                    = {{+ val }}
+                    {% when None %}
+                    is undefined
+                    {% endmatch %}
+                </span>
+            </li>
+            {% else %} {% include "_list_empty.html" %}
+            {% endfor %}
+        </ul>
+        {% include "_list_pages.html" %}
+    </main>
+    {% include "_footer.html" %}
+</body>
+
+</html>

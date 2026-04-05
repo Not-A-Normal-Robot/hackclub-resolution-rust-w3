@@ -34,7 +34,7 @@
     </header>
     {% if valid_word %}
     <main>
-        <form method="POST" action="/form/define">
+        <form method="POST" action="/form/define/{{ word }}">
             {% decl placeholder %}
             {% if definition.is_some() %}
             {% let placeholder = "Redefine this word..." %}

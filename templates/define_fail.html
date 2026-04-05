@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    {% include "_head_common.html" %}
+    <title>Acronymy: Uh oh!</title>
+</head>
+
+<body class="center">
+    <header>
+        <h1>Looks like you made a mistake!</h1>
+    </header>
+    <main>
+        <p>
+            You tried to define: <strong><a href="/word/{{ word }}">{{ word }}</a></strong> <br>
+            With: <strong>{{ definition }}</strong>
+        </p>
+        <p>
+            <em>However, there seems to be a mistake:</em><br>
+            <strong>{{ reason }}</strong>
+        </p>
+    </main>
+    {% include "_footer.html" %}
+</body>
+
+</html>

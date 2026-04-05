@@ -1,16 +1,21 @@
 use acronymy::{
-    FatalError,
-    consts::{CSS_STYLES, SOCKETS},
+    FatalError, WordInvalidReason, check_word_validity,
+    consts::{CSS_STYLES, MAX_DEFINITION_LEN, SOCKETS},
     db::get_db_pool,
-    pages::{DefinedListPage, HomePage, ListPage, ListQuery, UndefinedListPage, WordPage},
+    pages::{
+        DefineFail, DefinedListPage, HomePage, ListPage, ListQuery, SearchPage, UndefinedListPage,
+        WordPage,
+    },
 };
 use actix_web::{
     App, HttpResponse, HttpServer, Responder, get,
-    http::header::ContentType,
+    http::header::{self, ContentType},
     post,
-    web::{Data, Path, Query},
+    web::{Data, Form, Path, Query},
 };
 use askama::Template;
+use log::error;
+use serde::Deserialize;
 use sqlx::SqlitePool;
 
 /// # Usage
@@ -99,6 +104,90 @@ async fn word(path: Path<String>, db: Data<SqlitePool>) -> impl Responder {
         .body(rendered)
 }
 
+#[derive(Deserialize)]
+struct DefineForm {
+    #[serde(rename = "d")]
+    definition: String,
+}
+
+#[post("/form/define/{word}")]
+async fn define(
+    path: Path<String>,
+    form: Form<DefineForm>,
+    db: Data<SqlitePool>,
+) -> impl Responder {
+    if form.definition.len() > MAX_DEFINITION_LEN {
+        return HttpResponse::PayloadTooLarge().finish();
+    }
+
+    let defined_word = path.to_lowercase();
+    let definition = form.definition.trim().to_lowercase();
+    let validity = check_word_validity(&defined_word, &definition, &db).await;
+
+    if let Err(e) = validity {
+        if matches!(e, WordInvalidReason::InternalError) {
+            return HttpResponse::InternalServerError().finish();
+        }
+
+        let template = DefineFail {
+            word: defined_word.clone(),
+            definition: definition.clone(),
+            reason: e.to_string(),
+        };
+
+        let body = match template.render() {
+            Ok(b) => b,
+            Err(e) => {
+                error!("Error rendering definition failure template: {e}");
+                return HttpResponse::InternalServerError().finish();
+            }
+        };
+
+        return HttpResponse::BadRequest()
+            .content_type(ContentType::html())
+            .body(body);
+    }
+
+    if let Err(e) = sqlx::query("UPDATE dictionary SET definition = $1 WHERE word = $2;")
+        .bind(&definition)
+        .bind(&defined_word)
+        .execute(&**db)
+        .await
+    {
+        error!("Error trying to set definition to '{definition}' for '{defined_word}': {e}");
+        return HttpResponse::InternalServerError().finish();
+    }
+
+    let redir_url = format!("/word/{}", *path);
+
+    let body = format!(
+        r#"That's a valid definition! Redirecting you to <a href="{redir_url}">the word page</a>..."#
+    );
+
+    HttpResponse::SeeOther()
+        .content_type(ContentType::html())
+        .insert_header((header::LOCATION, redir_url))
+        .body(body)
+}
+
+#[derive(Deserialize)]
+struct SearchParams {
+    #[serde(rename = "q")]
+    query: String,
+    #[serde(default)]
+    offset: u64,
+}
+
+#[get("/form/search")]
+async fn search(query: Query<SearchParams>, db: Data<SqlitePool>) -> impl Responder {
+    let template = unwrap_or_500!(SearchPage::get(&db, &query.query, query.offset).await);
+    let string = unwrap_or_500!(template.render());
+
+    HttpResponse::Ok()
+        .content_type(ContentType::html())
+        .body(string)
+}
+
 #[actix_web::main]
 async fn main() -> Result<(), FatalError> {
     init_logger();
@@ -115,6 +204,8 @@ async fn main() -> Result<(), FatalError> {
             .service(defined_list)
             .service(css)
             .service(word)
+            .service(define)
+            .service(search)
     })
     .bind(SOCKETS.as_slice())?
     .run()

@@ -1,7 +1,6 @@
 use askama::Template;
 use serde_derive::Deserialize;
 use sqlx::{Row, SqlitePool, prelude::FromRow};
-use thiserror::Error;
 
 use crate::consts::WORDS_PER_PAGE;
 
@@ -183,6 +182,61 @@ impl WordPage {
             word: word.into(),
             definition,
             valid_word,
+        })
+    }
+}
+
+#[derive(Template)]
+#[template(path = "define_fail.html")]
+pub struct DefineFail {
+    pub word: String,
+    pub definition: String,
+    pub reason: String,
+}
+
+#[derive(Template)]
+#[template(path = "search.html")]
+pub struct SearchPage<'a> {
+    query: &'a str,
+    dictionary: Box<[DictionaryEntry]>,
+    total_count: u64,
+    /// Is the search query a valid word?
+    query_valid: bool,
+    offset: u64,
+}
+
+impl<'a> SearchPage<'a> {
+    pub async fn get(db: &SqlitePool, query: &'a str, offset: u64) -> Result<Self, sqlx::Error> {
+        let query_percent = format!("%{query}%");
+        let total_count = sqlx::query("SELECT COUNT(*) FROM dictionary WHERE word LIKE $1;")
+            .bind(&query_percent)
+            .fetch_one(db)
+            .await?
+            .get::<i64, _>(0) as u64;
+
+        let dictionary = sqlx::query_as::<_, DictionaryEntry>(
+            "SELECT word, definition FROM dictionary WHERE word LIKE $1 ORDER BY length(word) ASC, word ASC LIMIT $2 OFFSET $3;",
+        )
+        .bind(&query_percent)
+        .bind(WORDS_PER_PAGE)
+        .bind(offset as i64)
+        .fetch_all(db)
+        .await?
+        .into_boxed_slice();
+
+        let query_valid =
+            sqlx::query("SELECT EXISTS(SELECT 1 FROM dictionary WHERE word LIKE $1);")
+                .bind(query_percent)
+                .fetch_one(db)
+                .await?
+                .get::<bool, _>(0);
+
+        Ok(Self {
+            dictionary,
+            offset,
+            query,
+            total_count,
+            query_valid,
         })
     }
 }
