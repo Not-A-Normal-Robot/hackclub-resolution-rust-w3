@@ -16,7 +16,7 @@ opt-level = 3
 [dependencies]
 actix-web = { version = "4.13.0", default-features = false, features = ["rustls-0_23", "compat", "compress-gzip", "compress-zstd", "compress-brotli", "http2", "macros", "unicode"] }
 askama = "0.15.6"
-dotenvy_macro = "0.15.7"
+dotenvy = "0.15.7"
 env_logger = "0.11.10"
 log = "0.4.29"
 serde = "1.0.228"

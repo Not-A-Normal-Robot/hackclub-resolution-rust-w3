@@ -10,8 +10,10 @@ pub mod pages;
 
 #[derive(Debug, Error)]
 pub enum FatalError {
-    #[error("No data directory")]
-    NoDataDirectory,
+    #[error(
+        "No specified DB location (have you initialized the .env or environment variables correctly?)"
+    )]
+    NoDbLocation(#[from] dotenvy::Error),
     #[error("DB location is non-UTF-8")]
     DbLocationNonUtf8,
     #[error("SQLx error")]

@@ -5,16 +5,11 @@ pub static CSS_STYLES: &str = include_str!("../../templates/style.css");
 pub const MAX_DEFINITION_LEN: usize = 2400;
 
 pub static WORDLIST: &str = include_str!("./words_alpha.txt");
-// pub(crate) static ACRONYMY_SAVE_DIR: &str = "acronymy-server";
-pub static SAVE_DB_PATH: &str = {
-    #[cfg(debug_assertions)]
-    {
-        dotenvy_macro::dotenv!("DATABASE_DEV_PATH")
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        dotenvy_macro::dotenv!("DATABASE_PATH")
+pub static SAVE_DB_PATH_ENV_VAR: &str = {
+    if cfg!(debug_assertions) {
+        "DATABASE_DEV_PATH"
+    } else {
+        "DATABASE_PATH"
     }
 };
 

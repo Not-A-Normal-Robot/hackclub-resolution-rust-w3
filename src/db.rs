@@ -1,8 +1,8 @@
 use crate::{
     FatalError,
-    consts::{SAVE_DB_PATH, WORDLIST},
+    consts::{SAVE_DB_PATH_ENV_VAR, WORDLIST},
 };
-use log::info;
+use log::{info, warn};
 use sqlx::{Row, SqlitePool};
 
 static INIT_QUERIES: [&str; 4] = [
@@ -27,7 +27,14 @@ static INIT_QUERIES: [&str; 4] = [
 /// You may assume the returned DB pool is fully initialized,
 /// with all the indices created and tables fully seeded.
 pub async fn get_db_pool() -> Result<SqlitePool, FatalError> {
-    let url = format!("sqlite:{SAVE_DB_PATH}?mode=rwc");
+    if let Err(e) = dotenvy::dotenv()
+        && cfg!(debug_assertions)
+    {
+        warn!("Couldn't load .env file: {e}");
+    }
+
+    let db_path = dotenvy::var(SAVE_DB_PATH_ENV_VAR)?;
+    let url = format!("sqlite:{db_path}?mode=rwc");
 
     let pool = SqlitePool::connect(&url).await?;
 
